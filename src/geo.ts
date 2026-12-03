@@ -30,7 +30,7 @@ export function projectLocal(p: LonLat, origin: LonLat): Point {
 
 /** A line made of points, with the distance along it precomputed at each point. */
 export interface Polyline {
-  readonly points: readonly Point[]
+  readonly points: readonly Readonly<Point>[]
   /** cumulative[i] = distance in metres from the first point to points[i]. */
   readonly cumulative: readonly number[]
   /** Total length in metres. */
@@ -43,13 +43,14 @@ export interface Polyline {
  */
 export function toPolyline(points: readonly Point[]): Polyline {
   if (points.length === 0) throw new RangeError('A polyline needs at least one point')
+  const own = points.map((p) => ({ x: p.x, y: p.y }))
   const cumulative = [0]
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1]
-    const b = points[i]
+  for (let i = 1; i < own.length; i++) {
+    const a = own[i - 1]
+    const b = own[i]
     cumulative.push(cumulative[i - 1] + Math.hypot(b.x - a.x, b.y - a.y))
   }
-  return { points, cumulative, length: cumulative[cumulative.length - 1] }
+  return { points: own, cumulative, length: cumulative[cumulative.length - 1] }
 }
 
 /**

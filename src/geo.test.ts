@@ -34,7 +34,7 @@ describe('toPolyline', () => {
   it('measures an L shape: 3 m east then 4 m north is 7 m', () => {
     const line = toPolyline([{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 4 }])
     expect(line.cumulative).toEqual([0, 3, 7])
-    expect(line.length).toBe(7)
+    expect(line.length).toBeCloseTo(7, 10)
   })
 
   it('measures a diagonal with Pythagoras (3-4-5 triangle)', () => {
@@ -42,9 +42,21 @@ describe('toPolyline', () => {
   })
 
   it('gives a single point a length of 0', () => {
-    expect(toPolyline([{ x: 5, y: 6 }]).length).toBe(0)
+    expect(toPolyline([{ x: 5, y: 6 }]).length).toBeCloseTo(0, 10)
   })
 
+    it('keeps its own copy, so changing the input later has no effect', () => {
+    const input = [{ x: 0, y: 0 }, { x: 10, y: 0 }]
+    const line = toPolyline(input)
+    input[1].x = 20
+    input.push({ x: 99, y: 99 })
+    expect(line.length).toBeCloseTo(10, 10)
+    expect(line.points).toHaveLength(2)
+    const mid = pointAt(line, 5)
+    expect(mid.x).toBeCloseTo(5, 10)
+    expect(mid.y).toBeCloseTo(0, 10)
+  })
+  
   it('rejects an empty list', () => {
     expect(() => toPolyline([])).toThrow(RangeError)
   })
