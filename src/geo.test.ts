@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pointAt, projectLocal, toPolyline } from './geo'
+import { distanceToSegment, pointAt, projectLocal, simplify, toPolyline } from './geo'
 
 const NYC = { lon: -73.9857, lat: 40.75 }
 
@@ -103,5 +103,65 @@ describe('pointAt', () => {
   it('rejects NaN and Infinity', () => {
     expect(() => pointAt(L, Number.NaN)).toThrow(RangeError)
     expect(() => pointAt(L, Infinity)).toThrow(RangeError)
+  })
+})
+
+
+const pts = (xy: Array<[number, number]>) => xy.map(([x, y]) => ({ x, y }))
+
+describe('distanceToSegment', () => {
+  const a = { x: 0, y: 0 }
+  const b = { x: 4, y: 0 }
+
+  it('measures straight across when the point is beside the segment', () => {
+    expect(distanceToSegment({ x: 2, y: 3 }, a, b)).toBeCloseTo(3, 10)
+  })
+
+  it('measures to the nearest end when the point is past it (3-4-5)', () => {
+    expect(distanceToSegment({ x: 7, y: 4 }, a, b)).toBeCloseTo(5, 10)
+    expect(distanceToSegment({ x: -3, y: -4 }, a, b)).toBeCloseTo(5, 10)
+  })
+
+  it('treats a zero-length segment as a point', () => {
+    expect(distanceToSegment({ x: 3, y: 4 }, a, a)).toBeCloseTo(5, 10)
+  })
+})
+
+describe('simplify', () => {
+  it('drops points that lie on a straight line', () => {
+    expect(simplify(pts([[0, 0], [1, 0], [2, 0], [3, 0]]), 0)).toEqual(pts([[0, 0], [3, 0]]))
+  })
+
+  it('keeps a bump bigger than the tolerance and drops one that is not', () => {
+    const bump = pts([[0, 0], [1, 1], [2, 0]])
+    expect(simplify(bump, 0.5)).toHaveLength(3)
+    expect(simplify(bump, 2)).toHaveLength(2)
+  })
+
+  it('drops a point exactly at the tolerance (it must be strictly farther)', () => {
+    expect(simplify(pts([[0, 0], [1, 1], [2, 0]]), 1)).toHaveLength(2)
+  })
+
+  it('matches the standard worked example', () => {
+    const line = pts([[0, 0], [1, 0.1], [2, -0.1], [3, 5], [4, 6], [5, 7], [6, 8.1], [7, 9], [8, 9], [9, 9]])
+    expect(simplify(line, 1)).toEqual(pts([[0, 0], [2, -0.1], [3, 5], [7, 9], [9, 9]]))
+  })
+
+  it('keeps both sides of a U-turn', () => {
+    const uTurn = pts([[0, 0], [10, 0], [10, 1], [0, 1]])
+    expect(simplify(uTurn, 0.5)).toEqual(uTurn)
+  })
+
+  it('returns copies for 0, 1 and 2 points', () => {
+    expect(simplify([], 1)).toEqual([])
+    const one = { x: 1, y: 2 }
+    const out = simplify([one], 1)
+    expect(out).toEqual([one])
+    expect(out[0]).not.toBe(one)
+  })
+
+  it('rejects a negative or non-finite tolerance', () => {
+    expect(() => simplify(pts([[0, 0], [1, 1], [2, 0]]), -1)).toThrow(RangeError)
+    expect(() => simplify(pts([[0, 0], [1, 1], [2, 0]]), Number.NaN)).toThrow(RangeError)
   })
 })

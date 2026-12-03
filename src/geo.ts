@@ -80,3 +80,58 @@ export function pointAt(line: Polyline, distance: number): Point {
   const b = points[hi]
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
 }
+
+
+/**
+ * Shortest distance from p to the segment a–b (not the infinite line):
+ * project p onto the line, clamp to the segment's ends, then measure.
+ * A zero-length segment is treated as a single point.
+ */
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const lengthSquared = dx * dx + dy * dy
+  if (lengthSquared === 0) return Math.hypot(p.x - a.x, p.y - a.y)
+  const t = Math.min(Math.max(((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared, 0), 1)
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+}
+
+/**
+ * Ramer–Douglas–Peucker: keeps the first and last points, then repeatedly keeps
+ * the point farthest from the current segment while it is more than `tolerance`
+ * metres away. Uses a stack instead of recursion, so very long shapes are safe.
+ * Returns new point objects; the input is not changed.
+ */
+export function simplify(points: readonly Point[], tolerance: number): Point[] {
+  if (!Number.isFinite(tolerance) || tolerance < 0) {
+    throw new RangeError(`Tolerance must be a finite number ≥ 0, got ${tolerance}`)
+  }
+  const n = points.length
+  if (n <= 2) return points.map((p) => ({ x: p.x, y: p.y }))
+
+  const keep = new Uint8Array(n)
+  keep[0] = 1
+  keep[n - 1] = 1
+  const stack: Array<[number, number]> = [[0, n - 1]]
+
+  while (stack.length > 0) {
+    const range = stack.pop()
+    if (!range) break
+    const [start, end] = range
+    let farthest = -1
+    let maxDistance = -1
+    for (let i = start + 1; i < end; i++) {
+      const d = distanceToSegment(points[i], points[start], points[end])
+      if (d > maxDistance) {
+        maxDistance = d
+        farthest = i
+      }
+    }
+    if (farthest !== -1 && maxDistance > tolerance) {
+      keep[farthest] = 1
+      stack.push([start, farthest], [farthest, end])
+    }
+  }
+
+  return points.filter((_, i) => keep[i] === 1).map((p) => ({ x: p.x, y: p.y }))
+}
