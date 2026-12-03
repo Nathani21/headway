@@ -1,60 +1,34 @@
 import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+function getCanvas(): HTMLCanvasElement {
+  const canvas = document.querySelector<HTMLCanvasElement>('#map')
+  if (!canvas) throw new Error('Missing #map canvas')
+  return canvas
+}
 
-<div class="ticks"></div>
+function getContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D is not supported')
+  return ctx
+}
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+const canvas = getCanvas()
+const ctx = getContext(canvas)
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+function draw(): void {
+  const dpr = window.devicePixelRatio || 1
+  canvas.width = Math.round(canvas.clientWidth * dpr)
+  canvas.height = Math.round(canvas.clientHeight * dpr)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+  ctx.fillStyle = '#0b0d10'
+  ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight)
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'
+  ctx.font = '500 20px system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillText('headway', canvas.clientWidth / 2, canvas.clientHeight / 2)
+}
+
+window.addEventListener('resize', draw)
+draw()
