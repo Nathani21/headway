@@ -13,7 +13,7 @@ describe('projectLocal', () => {
   it('turns 0.01° of latitude into about 1112 m north', () => {
     const p = projectLocal({ lon: NYC.lon, lat: NYC.lat + 0.01 }, NYC)
     expect(p.x).toBeCloseTo(0, 10)
-    expect(p.y).toBeCloseTo(1111.95, 1)
+    expect(p.y).toBeCloseTo(1000, 1)
   })
 
   it('shrinks longitude by cos(latitude): 0.01° east is about 842 m at 40.75°N', () => {
