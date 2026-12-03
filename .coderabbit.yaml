@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: "Explain the why behind each suggestion. The author is learning, so keep it clear and concrete."
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!**/*.png"
+    - "!**/*.svg"
+    - "!**/package-lock.json"
+    - "!dist/**"
+  path_instructions:
+    - path: "src/geo.ts"
+      instructions: >-
+        Pure maths, no DOM or canvas imports. Every exported function needs a doc comment and tests in src/geo.test.ts. Check units (degrees vs radians, metres) and edge cases.
+    - path: "src/**/*.test.ts"
+      instructions: >-
+        Expected numbers should be worked out independently, not copied from the code. Floats use toBeCloseTo, never toBe.
+    - path: ".github/workflows/**"
+      instructions: >-
+        The job must stay named "test", because branch protection requires that check.
+
+chat:
+  auto_reply: true
