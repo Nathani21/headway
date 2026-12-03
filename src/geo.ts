@@ -26,3 +26,56 @@ export function projectLocal(p: LonLat, origin: LonLat): Point {
   const y = (p.lat - origin.lat) * DEG * EARTH_RADIUS_M
   return { x, y }
 }
+
+
+/** A line made of points, with the distance along it precomputed at each point. */
+export interface Polyline {
+  readonly points: readonly Point[]
+  /** cumulative[i] = distance in metres from the first point to points[i]. */
+  readonly cumulative: readonly number[]
+  /** Total length in metres. */
+  readonly length: number
+}
+
+/**
+ * Builds a Polyline, measuring each segment with Pythagoras.
+ * Done once per subway line, so pointAt can be fast every frame.
+ */
+export function toPolyline(points: readonly Point[]): Polyline {
+  if (points.length === 0) throw new RangeError('A polyline needs at least one point')
+  const cumulative = [0]
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    cumulative.push(cumulative[i - 1] + Math.hypot(b.x - a.x, b.y - a.y))
+  }
+  return { points, cumulative, length: cumulative[cumulative.length - 1] }
+}
+
+/**
+ * The point at a given distance along a polyline (arc-length parameterisation).
+ * Distances below 0 or past the end are clamped to the ends.
+ * Finds the segment by binary search, then interpolates linearly inside it.
+ */
+export function pointAt(line: Polyline, distance: number): Point {
+  if (!Number.isFinite(distance)) {
+    throw new RangeError(`Distance must be a finite number, got ${distance}`)
+  }
+  const { points, cumulative, length } = line
+  if (points.length === 1) return { ...points[0] }
+
+  const d = Math.min(Math.max(distance, 0), length)
+  let lo = 0
+  let hi = points.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (cumulative[mid] <= d) lo = mid
+    else hi = mid
+  }
+
+  const segment = cumulative[hi] - cumulative[lo]
+  const t = segment > 0 ? (d - cumulative[lo]) / segment : 0
+  const a = points[lo]
+  const b = points[hi]
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+}
