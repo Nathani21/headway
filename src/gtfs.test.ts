@@ -96,4 +96,26 @@ describe('buildLines', () => {
   it('rejects a shape point that is not a number', () => {
     expect(() => buildLines(routes, trips, [['S1', 'x', '0', '0']], ORIGIN, 10)).toThrow('Bad shape point in "S1"')
   })
+  
+  it.each([
+    ['empty latitude', ['S1', '', '0', '0']],
+    ['empty longitude', ['S1', '0', '', '0']],
+    ['blank sequence', ['S1', '0', '0', ' ']],
+  ])('rejects an %s instead of reading it as 0', (_, row) => {
+    expect(() => buildLines(routes, trips, [row], ORIGIN, 10)).toThrow('Bad shape point in "S1"')
+  })
+
+  it('rejects a short shapes.txt row (readTable pads missing fields with "")', () => {
+    const columns = ['shape_id', 'shape_pt_lat', 'shape_pt_lon', 'shape_pt_sequence']
+    const rows = readTable('shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nS1,40.7\n', columns)
+    expect(() => buildLines(routes, trips, rows, ORIGIN, 10)).toThrow('Bad shape point in "S1"')
+  })
+
+  it("still accepts an explicit '0'", () => {
+    const zeros = [
+      ['S1', '0', '0', '0'],
+      ['S1', '0', '0.001', '1'],
+    ]
+    expect(() => buildLines(routes, trips, zeros, ORIGIN, 10)).not.toThrow()
+  })
 })

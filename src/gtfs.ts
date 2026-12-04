@@ -91,6 +91,11 @@ function hexOr(value: string, fallback: string): string {
   return HEX.test(value) ? value.toUpperCase() : fallback
 }
 
+/** Number(value), except that an empty or blank field gives NaN instead of 0. */
+function toNumber(value: string): number {
+  return value.trim() === '' ? Number.NaN : Number(value)
+}
+
 /**
  * Turns GTFS rows into drawable lines: for each route, the shapes its
  * direction-0 trips use, projected to metres, simplified and rounded.
@@ -119,7 +124,7 @@ export function buildLines(
 
   const pointsByShape = new Map<string, { seq: number; lonLat: LonLat }[]>()
   for (const [shapeId, lat, lon, seq] of shapes) {
-    const point = { seq: Number(seq), lonLat: { lon: Number(lon), lat: Number(lat) } }
+    const point = { seq: toNumber(seq), lonLat: { lon: toNumber(lon), lat: toNumber(lat) } }
     if (![point.seq, point.lonLat.lon, point.lonLat.lat].every(Number.isFinite)) {
       throw new Error(`Bad shape point in "${shapeId}": lat=${lat} lon=${lon} seq=${seq}`)
     }
