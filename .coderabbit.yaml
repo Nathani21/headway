@@ -14,10 +14,14 @@ reviews:
     - "!**/*.svg"
     - "!**/package-lock.json"
     - "!dist/**"
+    - "!public/data/**"
   path_instructions:
     - path: "src/geo.ts"
       instructions: >-
         Pure maths, no DOM or canvas imports. Every exported function needs a doc comment and tests in src/geo.test.ts. Check units (degrees vs radians, metres) and edge cases.
+    - path: "src/gtfs.ts"
+      instructions: >-
+        Pure data transformation, no DOM, fetch or node:fs imports (file access stays in scripts/). GTFS columns must be found by header name, never by position. Every exported function needs a doc comment and tests in src/gtfs.test.ts.
     - path: "src/**/*.test.ts"
       instructions: >-
         Expected numbers should be worked out independently, not copied from the code. Floats use toBeCloseTo, never toBe.
