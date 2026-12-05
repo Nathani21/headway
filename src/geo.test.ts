@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distanceToSegment, pointAt, projectLocal, simplify, toPolyline } from './geo'
+import { distanceToSegment, locate, pointAt, projectLocal, simplify, toPolyline } from './geo'
 
 const NYC = { lon: -73.9857, lat: 40.75 }
 
@@ -163,5 +163,33 @@ describe('simplify', () => {
   it('rejects a negative or non-finite tolerance', () => {
     expect(() => simplify(pts([[0, 0], [1, 1], [2, 0]]), -1)).toThrow(RangeError)
     expect(() => simplify(pts([[0, 0], [1, 1], [2, 0]]), Number.NaN)).toThrow(RangeError)
+  })
+})
+
+
+describe('locate', () => {
+  const L = toPolyline([{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 4 }])
+
+  it.each([
+    ['beside the first segment', { x: 1, y: -2 }, 1, 2],
+    ['beside the second segment', { x: 5, y: 2 }, 5, 2],
+    ['on the corner', { x: 3, y: 0 }, 3, 0],
+    ['before the start (offset √2)', { x: -1, y: -1 }, 0, Math.SQRT2],
+    ['past the end (offset √2)', { x: 4, y: 5 }, 7, Math.SQRT2],
+  ])('places a point %s', (_: string, p: { x: number; y: number }, distance: number, offset: number) => {
+    const at = locate(L, p)
+    expect(at.distance).toBeCloseTo(distance, 10)
+    expect(at.offset).toBeCloseTo(offset, 10)
+  })
+
+  it('picks the earlier place when two are equally close', () => {
+    // (1, 2) is 2 m from (1, 0) on the first segment and 2 m from (3, 2) on the second
+    expect(locate(L, { x: 1, y: 2 }).distance).toBeCloseTo(1, 10)
+  })
+
+  it('measures from the only point of a one-point line', () => {
+    const at = locate(toPolyline([{ x: 1, y: 1 }]), { x: 4, y: 5 })
+    expect(at.distance).toBe(0)
+    expect(at.offset).toBeCloseTo(5, 10)
   })
 })
