@@ -25,6 +25,9 @@ reviews:
     - path: "src/map.ts"
       instructions: >-
         Pure logic, no DOM or canvas imports. parseLinesFile must treat its input as untrusted and check every field. Screen maths: y is flipped (north up) and the aspect ratio must be kept. Every exported function needs a doc comment and tests in src/map.test.ts.
+    - path: "src/schedule.ts"
+      instructions: >-
+        Pure timing maths, no DOM or canvas imports. Times are seconds after the start of the GTFS service day and can exceed 86400 (trips past midnight). Interpolation must never divide by zero. Every exported function needs a doc comment and tests in src/schedule.test.ts.
     - path: "src/**/*.test.ts"
       instructions: >-
         Expected numbers should be worked out independently, not copied from the code. Floats use toBeCloseTo, never toBe.

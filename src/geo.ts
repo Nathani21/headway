@@ -135,3 +135,40 @@ export function simplify(points: readonly Point[], tolerance: number): Point[] {
 
   return points.filter((_, i) => keep[i] === 1).map((p) => ({ x: p.x, y: p.y }))
 }
+
+
+/** Where a point sits relative to a polyline. */
+export interface Location {
+  /** Distance along the line, in metres, to the closest point on it. */
+  distance: number
+  /** How far the point is from the line, in metres. */
+  offset: number
+}
+
+/**
+ * Finds the closest point on a polyline to p and returns how far along the line
+ * it is, plus how far p is from the line. The inverse of pointAt: used to place
+ * each station on its line's shape.
+ * When two places are equally close, the earlier one along the line wins.
+ */
+export function locate(line: Polyline, p: Point): Location {
+  const { points, cumulative } = line
+  if (points.length === 1) {
+    return { distance: 0, offset: Math.hypot(p.x - points[0].x, p.y - points[0].y) }
+  }
+  let best: Location = { distance: 0, offset: Infinity }
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const lengthSquared = dx * dx + dy * dy
+    const t =
+      lengthSquared === 0 ? 0 : Math.min(Math.max(((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared, 0), 1)
+    const offset = Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
+    if (offset < best.offset) {
+      best = { distance: cumulative[i - 1] + t * (cumulative[i] - cumulative[i - 1]), offset }
+    }
+  }
+  return best
+}
