@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Line } from './gtfs.ts'
-import { boundsOf, fitView, parseLinesFile } from './map.ts'
+import { MAX_COORDINATE_M, boundsOf, fitView, parseLinesFile } from './map.ts'
 
 const line = (paths: number[][]): Line => ({ id: 'A', name: 'A', color: '0039A6', textColor: 'FFFFFF', paths })
 const toScreen = (v: { scale: number; offsetX: number; offsetY: number }, x: number, y: number) => ({
@@ -32,6 +32,18 @@ describe('parseLinesFile', () => {
     ['null in a path (what JSON makes of NaN)', { version: 1, lines: [{ ...good.lines[0], paths: [[0, 0, null, 1]] }] }, 'Line A has a bad path'],
   ])('rejects %s', (_: string, data: unknown, message: string) => {
     expect(() => parseLinesFile(data)).toThrow(message)
+  })
+
+  
+  it('rejects huge coordinates that would overflow the screen maths (1e308 + 1e308 = Infinity)', () => {
+    expect(() => parseLinesFile({ version: 1, lines: [line([[1e308, 0, 1e308, 100]])] })).toThrow('Line A has a bad path')
+  })
+
+  it('accepts coordinates up to the limit and rejects one metre past it', () => {
+    const atLimit = { version: 1, lines: [line([[-MAX_COORDINATE_M, 0, MAX_COORDINATE_M, 0]])] }
+    const pastLimit = { version: 1, lines: [line([[0, 0, MAX_COORDINATE_M + 1, 0]])] }
+    expect(parseLinesFile(atLimit)).toEqual(atLimit.lines)
+    expect(() => parseLinesFile(pastLimit)).toThrow('Line A has a bad path')
   })
 })
 

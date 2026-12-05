@@ -17,6 +17,9 @@ export interface View {
 
 const HEX = /^[0-9A-F]{6}$/
 
+/** Largest distance from the origin a point may be, in metres (1000 km; NYC spans about 60 km). */
+export const MAX_COORDINATE_M = 1_000_000
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -26,7 +29,7 @@ function isPath(value: unknown): value is number[] {
     Array.isArray(value) &&
     value.length >= 4 &&
     value.length % 2 === 0 &&
-    value.every((n) => typeof n === 'number' && Number.isFinite(n))
+    value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= MAX_COORDINATE_M)
   )
 }
 
